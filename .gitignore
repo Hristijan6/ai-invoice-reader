@@ -1,0 +1,15 @@
+# Your API key: never commit this
+config.json
+
+# Runtime data: real invoices, Excel output, logs
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+build/
+dist/
+*.spec

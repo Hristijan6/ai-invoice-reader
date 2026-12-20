@@ -41,7 +41,7 @@ Extracted fields: supplier, tax ID, invoice number, date, currency, net amount, 
 ## Quick start (Windows)
 
 ```bat
-git clone https://github.com/<your-username>/ai-invoice-reader.git
+git clone https://github.com/Hristijan6/ai-invoice-reader.git
 cd ai-invoice-reader
 pip install -r requirements.txt
 ```

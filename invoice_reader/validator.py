@@ -29,7 +29,7 @@ def to_number(value):
     if isinstance(value, (int, float)):
         return float(value)
     s = str(value)
-    for junk in (" ", "\u00a0", "ден.", "ден", "MKD", "EUR", "€"):
+    for junk in (" ", "\u00a0", "ден.", "ден", "MKD", "EUR", "USD", "GBP", "€", "$", "£"):
         s = s.replace(junk, "")
     if "," in s and "." in s:
         if s.rfind(",") > s.rfind("."):  # 1.234,56

@@ -1,5 +1,9 @@
 # AI Invoice Reader
 
+[![tests](https://github.com/Hristijan6/ai-invoice-reader/actions/workflows/tests.yml/badge.svg)](https://github.com/Hristijan6/ai-invoice-reader/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 **Turn invoice PDFs and photos into a clean Excel sheet in seconds, with AI and built-in validation.**
 
 Manual invoice entry takes 3–5 minutes per invoice and is error-prone. AI Invoice Reader reads each
@@ -16,14 +20,15 @@ numbers add up, catches duplicates, and sorts everything into "valid" and "needs
 
 ## Features
 
-- **Any layout, any language:** PDF invoices and phone photos (JPG/PNG), no templates or regex rules
+- **Any layout, any language:** PDF invoices and phone photos (JPG/PNG) in English, German, Macedonian and more, no templates or regex rules
 - **Validation:** net + VAT = total, valid date, required fields present
 - **Duplicate detection** across runs (supplier tax ID + invoice number)
 - **Review workflow:** suspicious invoices go to a separate folder and Excel sheet, with the reason
 - **Resilient:** automatic retries on rate limits, overloaded API (503) or dropped connection; failed files stay queued
 - **Two providers:** Google Gemini (free tier for testing) or Claude
+- **Secure key storage:** API keys are kept in Windows Credential Manager (macOS Keychain / Linux Secret Service), not in plain text
 - **Desktop app** with dark/light theme and Macedonian/English interface, plus a command-line mode
-- **Tested:** pytest suite for validation and the full pipeline, no API key needed
+- **Tested:** pytest suite (validation, full pipeline, key storage, generator) on Windows and Linux via GitHub Actions, no API key needed
 
 ## How it works
 
@@ -41,7 +46,7 @@ Extracted fields: supplier, tax ID, invoice number, date, currency, net amount, 
 ## Quick start (Windows)
 
 ```bat
-git clone https://github.com/<your-username>/ai-invoice-reader.git
+git clone https://github.com/Hristijan6/ai-invoice-reader.git
 cd ai-invoice-reader
 pip install -r requirements.txt
 ```
@@ -59,7 +64,8 @@ python -m invoice_reader --lang en        :: English log and Excel headers
 python tools/make_test_invoices.py 50     :: generate 50 fictional invoices
 ```
 
-Keys can also come from environment variables (`GEMINI_API_KEY` / `ANTHROPIC_API_KEY`).
+The app stores keys in Windows Credential Manager. They can also come from environment variables
+(`GEMINI_API_KEY` / `ANTHROPIC_API_KEY`).
 In PowerShell: `$env:GEMINI_API_KEY="your_key"`.
 
 ## Sample invoices
@@ -75,6 +81,9 @@ In PowerShell: `$env:GEMINI_API_KEY="your_key"`.
 | `05_error_missing_date.pdf` | Missing invoice date |
 | `06_error_duplicate_of_01.pdf` | Same invoice as 01 in a different layout |
 | `07_phone_photo.jpg` | Tilted, shaded phone photo |
+| `08_en_us_usd_sales_tax.pdf` | US invoice in USD with 8.25% sales tax |
+| `09_de_eur_mwst.pdf` | German invoice (Rechnung) in EUR with 19% MwSt |
+| `10_en_gb_error_wrong_total.pdf` | UK VAT invoice in GBP with a wrong total |
 
 All companies, tax IDs and amounts are made up.
 
@@ -90,15 +99,15 @@ ai-invoice-reader/
 │   ├── validator.py         # number parsing, validation, duplicates
 │   ├── excel.py             # Excel output (two sheets)
 │   ├── i18n.py              # Macedonian / English strings
-│   ├── config.py            # paths and settings
+│   ├── config.py            # paths, settings, secure key storage
 │   ├── testdata.py          # fictional invoice generator
 │   └── cli.py               # command-line entry point
-├── samples/                 # example invoices
-├── tests/                   # pytest suite
+├── samples/                 # example invoices (MK, US, UK, DE)
+├── tests/                   # pytest suite (run on every push by GitHub Actions)
 └── tools/make_test_invoices.py
 ```
 
-Runtime files (`data/`, `config.json` with your API key) are git-ignored.
+Runtime files (`data/`, `config.json`) are git-ignored. API keys live in the OS secure store, not in the repo folder.
 
 ## Tests
 
@@ -123,8 +132,13 @@ test data. For real invoices, use a paid Gemini or Claude API key.
 
 AI Invoice Reader ги чита PDF фактурите и фотографиите од фактури со вештачка интелигенција, ги вади
 податоците (добавувач, ЕДБ, број, датум, износи), проверува дали збирот е точен и дали фактурата е
-дупликат, и ги запишува во Excel. Интерфејсот е на македонски и англиски.
+дупликат, и ги запишува во Excel. Работи и со фактури на англиски, германски и други јазици.
+Интерфејсот е на македонски и англиски, а API клучот се чува безбедно во Windows Credential Manager.
 Стартување: двоен клик на `app.pyw`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

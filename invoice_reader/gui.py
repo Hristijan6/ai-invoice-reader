@@ -222,6 +222,7 @@ class App(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.settings = config.load_settings()
+        config.migrate_keys(self.settings)
         set_language(self.settings.get("language", "mk"))
         ctk.set_appearance_mode(self.settings.get("theme", "dark"))
         config.ensure_dirs()
@@ -505,18 +506,22 @@ class App(ctk.CTk):
         self.provider_menu.grid(row=1, column=1, sticky="w", padx=(10, 0), pady=6)
 
         ctk.CTkLabel(conn, text=t("api_key"), font=font(13), text_color=MUTED).grid(
-            row=2, column=0, sticky="w", padx=20, pady=(6, 18))
+            row=2, column=0, sticky="w", padx=20, pady=(6, 4))
         self.key_entry = ctk.CTkEntry(conn, show="•", height=36, font=font(13), border_color=BORDER,
                                       fg_color=CARD_HOVER, text_color=TEXT)
-        self.key_entry.grid(row=2, column=1, sticky="ew", padx=(10, 0), pady=(6, 18))
+        self.key_entry.grid(row=2, column=1, sticky="ew", padx=(10, 0), pady=(6, 4))
         self.show_var = ctk.BooleanVar(value=False)
         ctk.CTkCheckBox(conn, text=t("show"), variable=self.show_var, font=font(13), text_color=TEXT,
                         fg_color=ACCENT, hover_color=ACCENT_HOVER, checkbox_width=20, checkbox_height=20,
                         command=lambda: self.key_entry.configure(show="" if self.show_var.get() else "•")
-                        ).grid(row=2, column=2, padx=12, pady=(6, 18))
+                        ).grid(row=2, column=2, padx=12, pady=(6, 4))
         ctk.CTkButton(conn, text="💾  " + t("save_key"), height=36, font=font(13, "bold"), fg_color=ACCENT,
                       hover_color=ACCENT_HOVER, command=self.save_key).grid(row=2, column=3, padx=(0, 20),
-                                                                           pady=(6, 18))
+                                                                           pady=(6, 4))
+        secure = config.secure_store_available()
+        ctk.CTkLabel(conn, text=("🔒  " + t("key_store_secure")) if secure else ("⚠  " + t("key_store_file")),
+                     font=font(12), text_color=GREEN if secure else YELLOW, anchor="w").grid(
+            row=3, column=1, columnspan=3, sticky="w", padx=(10, 0), pady=(0, 16))
         self.load_key()
 
         look = card(page)
@@ -649,14 +654,13 @@ class App(ctk.CTk):
     def load_key(self):
         self.key_entry.delete(0, "end")
         typed, self._typed_key = getattr(self, "_typed_key", None), None
-        self.key_entry.insert(0, typed or self.settings.get("keys", {}).get(self.provider(), ""))
+        self.key_entry.insert(0, typed or config.api_key(self.settings, self.provider()))
 
     def save_key(self):
-        self.settings.setdefault("keys", {})[self.provider()] = self.key_entry.get().strip()
         self.settings["provider"] = self.provider()
-        config.save_settings(self.settings)
+        where = config.set_api_key(self.settings, self.provider(), self.key_entry.get())
         self.refresh_key_notice()
-        self.log(t("key_saved"))
+        self.log(t("key_saved_secure" if where == "secure" else "key_saved_file"))
 
     def save_advanced(self):
         self.settings["model"] = self.model_entry.get().strip()
@@ -733,11 +737,12 @@ class App(ctk.CTk):
         threading.Thread(target=self._worker, daemon=True).start()
 
     def save_key_silently(self):
-        key = self.key_entry.get().strip()
-        if key:
-            self.settings.setdefault("keys", {})[self.provider()] = key
         self.settings["provider"] = self.provider()
-        config.save_settings(self.settings)
+        key = self.key_entry.get().strip()
+        if key and key != config.api_key(self.settings, self.provider()):
+            config.set_api_key(self.settings, self.provider(), key)
+        else:
+            config.save_settings(self.settings)
 
     def _worker(self):
         try:

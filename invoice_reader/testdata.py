@@ -23,6 +23,7 @@ from .config import DONE_DIR, INPUT_DIR, REVIEW_DIR
 OUT_DIR = INPUT_DIR
 ALL_DIRS = [INPUT_DIR, DONE_DIR, REVIEW_DIR]
 ERROR_RATE = 0.2
+INTL_RATE = 0.25  # share of US / UK / German invoices
 
 # Фонт со кирилица: Windows (Arial) или Linux (DejaVu)
 FONT_CANDIDATES = [
@@ -187,11 +188,129 @@ def layout_modern(c, inv):
     c.setFillColorRGB(0, 0, 0)
 
 
+# ---------- Layout C: international (US / UK / German) ----------
+LOCALES = {
+    "en_us": dict(title="INVOICE", number="Invoice #", date="Invoice date", from_="From", bill_to="Bill to",
+                  tax_id="EIN", desc="Description", qty="Qty", price="Unit price", amount="Amount",
+                  subtotal="Subtotal", tax="Sales tax", total="Total due", date_fmt="%m/%d/%Y",
+                  money=lambda x: f"${x:,.2f}",
+                  footer="Payment due within 30 days. Thank you for your business!  TEST INVOICE: fictional data."),
+    "en_gb": dict(title="TAX INVOICE", number="Invoice no.", date="Date", from_="From", bill_to="Invoice to",
+                  tax_id="VAT reg. no.", desc="Description", qty="Qty", price="Unit price", amount="Net",
+                  subtotal="Net total", tax="VAT", total="Total due", date_fmt="%d/%m/%Y",
+                  money=lambda x: f"£{x:,.2f}",
+                  footer="Payment terms: 14 days.  TEST INVOICE: fictional data."),
+    "de": dict(title="RECHNUNG", number="Rechnungsnr.", date="Rechnungsdatum", from_="Absender",
+               bill_to="Rechnungsempfänger", tax_id="USt-IdNr.", desc="Beschreibung", qty="Menge",
+               price="Einzelpreis", amount="Gesamt", subtotal="Nettobetrag", tax="MwSt.", total="Gesamtbetrag",
+               date_fmt="%d.%m.%Y", money=lambda x: f"{fmt(x)} €",
+               footer="Zahlbar innerhalb von 14 Tagen ohne Abzug.  TESTRECHNUNG: fiktive Daten."),
+}
+INTL = {
+    "en_us": dict(
+        suppliers=[("Brightline Software LLC", "84-1234567", ["1200 Congress Ave, Suite 400", "Austin, TX 78701"]),
+                   ("Summit Ridge IT Services Inc.", "47-9876543", ["88 Pine Street", "Denver, CO 80202"])],
+        buyer=("Northwind Accounting Inc.", ["55 Market Street", "San Francisco, CA 94105"]),
+        items=[("Cloud hosting, monthly", 249.0), ("IT support (hours)", 85.0), ("Laptop setup and config", 120.0),
+               ("Microsoft 365 Business license", 12.5), ("Network security audit", 450.0),
+               ("Backup storage 2 TB, monthly", 39.0)],
+        tax_rates=[0.0825, 0.0725, 0.06]),
+    "en_gb": dict(
+        suppliers=[("Harbour & Finch Ltd", "GB 123 4567 89", ["14 Wharf Road", "Bristol BS1 4RN"]),
+                   ("Thistle Office Supplies Ltd", "GB 987 6543 21", ["3 Rose Street", "Edinburgh EH2 2PR"])],
+        buyer=("Kestrel Design Studio Ltd", ["21 Clerkenwell Road", "London EC1M 5RN"]),
+        items=[("Website maintenance, monthly", 180.0), ("Ergonomic office chair", 245.0), ("Printer toner set", 64.0),
+               ("Consulting (hours)", 95.0), ("Wi-Fi access point", 139.0)],
+        tax_rates=[0.20]),
+    "de": dict(
+        suppliers=[("Nordwerk GmbH", "DE298765431", ["Friedrichstraße 112", "10117 Berlin"]),
+                   ("Alpenblick Systemhaus GmbH", "DE312456789", ["Leopoldstraße 31", "80802 München"])],
+        buyer=("Albrecht Steuerberatung", ["Marienplatz 4", "80331 München"]),
+        items=[("Wartung Netzwerk, monatlich", 390.0), ("Lizenz Buchhaltungssoftware", 79.0),
+               ("Vor-Ort-Service (Stunden)", 95.0), ("Druckerpatronen, Set", 34.9), ("Monitor 27 Zoll", 289.0)],
+        tax_rates=[0.19, 0.07]),
+}
+
+
+def layout_intl(c, inv):
+    w, h = A4
+    L = LOCALES[inv["locale"]]
+    name, tax_id, address = inv["supplier"]
+    money = L["money"]
+
+    # logo block with initials
+    initials = "".join(word[0] for word in name.split() if word[0].isalpha())[:2].upper()
+    c.setFillColorRGB(0.09, 0.45, 0.42)
+    c.roundRect(20 * mm, h - 38 * mm, 18 * mm, 18 * mm, 3 * mm, fill=1, stroke=0)
+    c.setFillColorRGB(1, 1, 1)
+    c.setFont("FB", 15)
+    c.drawCentredString(29 * mm, h - 31.5 * mm, initials)
+    c.setFillColorRGB(0, 0, 0)
+    c.setFont("FB", 13)
+    c.drawString(42 * mm, h - 25 * mm, name)
+    c.setFont("F", 9)
+    for i, line in enumerate(address + [f"{L['tax_id']}: {tax_id}"]):
+        c.drawString(42 * mm, h - (31 + i * 4.5) * mm, line)
+
+    c.setFillColorRGB(0.09, 0.45, 0.42)
+    c.setFont("FB", 24)
+    c.drawRightString(w - 20 * mm, h - 27 * mm, L["title"])
+    c.setFillColorRGB(0, 0, 0)
+    c.setFont("F", 10)
+    c.drawRightString(w - 20 * mm, h - 35 * mm, f"{L['number']} {inv['number']}")
+    if inv["date"]:
+        c.drawRightString(w - 20 * mm, h - 40.5 * mm, f"{L['date']}: {inv['date']}")
+
+    buyer, buyer_address = inv["buyer"]
+    c.setFont("FB", 9)
+    c.drawString(20 * mm, h - 60 * mm, L["bill_to"].upper())
+    c.setFont("F", 10)
+    for i, line in enumerate([buyer] + buyer_address):
+        c.drawString(20 * mm, h - (66 + i * 5) * mm, line)
+
+    y = h - 92 * mm
+    c.setFillColorRGB(0.09, 0.45, 0.42)
+    c.rect(20 * mm, y - 2.5 * mm, w - 40 * mm, 8 * mm, fill=1, stroke=0)
+    c.setFillColorRGB(1, 1, 1)
+    c.setFont("FB", 9)
+    c.drawString(23 * mm, y, L["desc"])
+    c.drawRightString(128 * mm, y, L["qty"])
+    c.drawRightString(158 * mm, y, L["price"])
+    c.drawRightString(w - 23 * mm, y, L["amount"])
+    c.setFillColorRGB(0, 0, 0)
+    c.setFont("F", 9)
+    for i, (desc, qty, price) in enumerate(inv["items"]):
+        y -= 8 * mm
+        if i % 2:
+            c.setFillColorRGB(0.95, 0.97, 0.97)
+            c.rect(20 * mm, y - 2.5 * mm, w - 40 * mm, 8 * mm, fill=1, stroke=0)
+            c.setFillColorRGB(0, 0, 0)
+        c.drawString(23 * mm, y, desc)
+        c.drawRightString(128 * mm, y, str(qty))
+        c.drawRightString(158 * mm, y, money(price))
+        c.drawRightString(w - 23 * mm, y, money(qty * price))
+
+    net, vat, total = totals(inv["items"], inv["vat_rate"], inv["wrong_total"])
+    y -= 16 * mm
+    rate = f"{inv['vat_rate'] * 100:g}".replace(".", "," if inv["locale"] == "de" else ".")
+    for label, value in ((L["subtotal"], net), (f"{L['tax']} ({rate}%)", vat)):
+        c.drawString(125 * mm, y, label)
+        c.drawRightString(w - 23 * mm, y, money(value))
+        y -= 6.5 * mm
+    c.line(125 * mm, y + 3.5 * mm, w - 20 * mm, y + 3.5 * mm)
+    c.setFont("FB", 11)
+    c.drawString(125 * mm, y - 2 * mm, L["total"])
+    c.drawRightString(w - 23 * mm, y - 2 * mm, money(total))
+
+
 def draw_invoice(path, inv):
     c = canvas.Canvas(str(path), pagesize=A4)
-    (layout_modern if inv["layout"] == "modern" else layout_classic)(c, inv)
+    layout = {"modern": layout_modern, "intl": layout_intl}.get(inv["layout"], layout_classic)
+    layout(c, inv)
     c.setFont("F", 8)
-    c.drawString(20 * mm, 20 * mm, "Рок на плаќање: 15 дена.  ТЕСТ ФАКТУРА: измислени податоци.")
+    footer = (LOCALES[inv["locale"]]["footer"] if inv["layout"] == "intl"
+              else "Рок на плаќање: 15 дена.  ТЕСТ ФАКТУРА: измислени податоци.")
+    c.drawString(20 * mm, 20 * mm, footer)
     c.save()
 
 
@@ -214,7 +333,24 @@ def random_date() -> str:
     return d.strftime("%d.%m.%Y")
 
 
+def random_intl_invoice() -> dict:
+    locale = random.choice(list(INTL))
+    data = INTL[locale]
+    d = date.today() - timedelta(days=random.randint(0, 120))
+    prefix = {"en_us": "INV-", "en_gb": "HF-", "de": "RE-"}[locale]
+    return dict(
+        layout="intl", locale=locale,
+        number=f"{prefix}{d.year}-{random.randint(100, 999)}",
+        date=d.strftime(LOCALES[locale]["date_fmt"]),
+        supplier=random.choice(data["suppliers"]), buyer=data["buyer"],
+        items=[(n, random.randint(1, 8), p) for n, p in random.sample(data["items"], random.randint(1, 4))],
+        vat_rate=random.choice(data["tax_rates"]), currency="", wrong_total=False,
+    )
+
+
 def random_invoice() -> dict:
+    if random.random() < INTL_RATE:
+        return random_intl_invoice()
     euro = random.random() < 0.1
     items = [(n, random.randint(1, 6), p) for n, p in random.sample(ITEMS, random.randint(1, 5))]
     return dict(
@@ -244,7 +380,8 @@ def generate(count: int = 12, out_dir=None, seed=None) -> list:
             kind = random.choice(["wrong_total", "no_date", "duplicate"])
             if kind == "duplicate" and batch:
                 inv = dict(random.choice(batch))
-                inv["layout"] = random.choice(["classic", "modern"])
+                if inv["layout"] != "intl":
+                    inv["layout"] = random.choice(["classic", "modern"])
                 note = "duplicate"
             elif kind == "no_date":
                 inv["date"] = None

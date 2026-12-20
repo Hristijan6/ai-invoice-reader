@@ -15,6 +15,7 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = config.load_settings()
+    config.migrate_keys(settings)
     if args.provider:
         settings["provider"] = args.provider
     if args.model:

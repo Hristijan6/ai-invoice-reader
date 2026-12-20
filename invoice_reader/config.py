@@ -11,7 +11,8 @@ DONE_DIR = DATA_DIR / "processed"
 REVIEW_DIR = DATA_DIR / "needs_review"
 EXCEL_PATH = DATA_DIR / "invoices.xlsx"
 LOG_PATH = DATA_DIR / "log.txt"
-CONFIG_PATH = BASE_DIR / "config.json"  # holds API keys: git-ignored, never share it
+CONFIG_PATH = BASE_DIR / "config.json"  # settings (git-ignored); API keys only if no secure store
+KEYRING_SERVICE = "ai-invoice-reader"
 
 SUPPORTED_TYPES = {
     ".pdf": "application/pdf",
@@ -59,9 +60,77 @@ def save_settings(settings: dict) -> None:
     CONFIG_PATH.write_text(json.dumps(settings, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+# ---------------------------------------------------------------- API keys
+# Keys are stored in the operating system's secure store (Windows Credential Manager,
+# macOS Keychain, Secret Service on Linux) through the `keyring` package.
+# If no secure store is available, they fall back to config.json.
+
+def secure_store_available() -> bool:
+    try:
+        import keyring
+
+        return keyring.get_keyring().priority > 0  # the "fail" backend has priority 0
+    except Exception:  # noqa: BLE001 - keyring not installed or broken backend
+        return False
+
+
+def _kr_get(provider: str):
+    import keyring
+
+    return keyring.get_password(KEYRING_SERVICE, provider)
+
+
+def _kr_set(provider: str, key: str) -> None:
+    import keyring
+
+    if key:
+        keyring.set_password(KEYRING_SERVICE, provider, key)
+    else:
+        try:
+            keyring.delete_password(KEYRING_SERVICE, provider)
+        except Exception:  # noqa: BLE001 - nothing stored yet
+            pass
+
+
 def api_key(settings: dict, provider: str) -> str:
-    """Key from settings, or from the environment variable as a fallback."""
+    """Secure store first, then config.json, then the environment variable."""
+    if secure_store_available():
+        try:
+            key = _kr_get(provider)
+            if key:
+                return key
+        except Exception:  # noqa: BLE001
+            pass
     return settings.get("keys", {}).get(provider) or os.environ.get(KEY_ENV[provider], "")
+
+
+def set_api_key(settings: dict, provider: str, key: str) -> str:
+    """Save a key; returns "secure" (OS secure store) or "file" (config.json fallback)."""
+    key = key.strip()
+    if secure_store_available():
+        try:
+            _kr_set(provider, key)
+            settings.get("keys", {}).pop(provider, None)
+            save_settings(settings)
+            return "secure"
+        except Exception:  # noqa: BLE001 - fall back to the file
+            pass
+    settings.setdefault("keys", {})[provider] = key
+    save_settings(settings)
+    return "file"
+
+
+def migrate_keys(settings: dict) -> None:
+    """Move keys saved in config.json by older versions into the secure store."""
+    if not settings.get("keys") or not secure_store_available():
+        return
+    for provider, key in list(settings["keys"].items()):
+        try:
+            _kr_set(provider, key)
+            del settings["keys"][provider]
+        except Exception:  # noqa: BLE001 - keep it in the file
+            pass
+    save_settings(settings)
 
 
 def model_name(settings: dict, provider: str) -> str:

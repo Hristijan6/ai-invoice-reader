@@ -23,7 +23,14 @@ STRINGS = {
     "api_key": {"mk": "API клуч:", "en": "API key:"},
     "show": {"mk": "Прикажи", "en": "Show"},
     "save_key": {"mk": "Зачувај клуч", "en": "Save key"},
-    "key_saved": {"mk": "Клучот е зачуван.", "en": "Key saved."},
+    "key_saved_secure": {"mk": "Клучот е зачуван безбедно (Windows Credential Manager).",
+                         "en": "Key saved securely (Windows Credential Manager)."},
+    "key_saved_file": {"mk": "Клучот е зачуван во config.json (нема безбедно складиште на системот).",
+                       "en": "Key saved in config.json (no secure store on this system)."},
+    "key_store_secure": {"mk": "Клучот се чува безбедно во Windows Credential Manager, не во датотека.",
+                         "en": "The key is stored securely in Windows Credential Manager, not in a file."},
+    "key_store_file": {"mk": "Нема безбедно складиште: клучот се чува во config.json. Не ја споделувај таа датотека.",
+                       "en": "No secure store available: the key is kept in config.json. Don't share that file."},
     "get_key": {"mk": "Каде да земам клуч?", "en": "Where do I get a key?"},
 
     # Actions

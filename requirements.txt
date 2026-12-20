@@ -4,3 +4,4 @@ openpyxl
 reportlab
 google-genai
 anthropic
+keyring

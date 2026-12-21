@@ -44,6 +44,21 @@ STRINGS = {
     "stop_sub": {"mk": "По тековната фактура", "en": "After current invoice"},
     "excel": {"mk": "Отвори Excel", "en": "Open Excel"},
     "excel_sub": {"mk": "Резултати", "en": "Results"},
+    "new_excel": {"mk": "🗂  Нов Excel", "en": "🗂  New Excel"},
+    "new_excel_confirm": {
+        "mk": "Сегашниот Excel ќе се премести во папката data\\archive, а следната обработка ќе започне нов, празен Excel.\n\n"
+              "Веќе обработените фактури и понатаму ќе се препознаваат како дупликати.\n\nПродолжи?",
+        "en": "The current Excel file will be moved to data\\archive and the next run will start a new, empty one.\n\n"
+              "Invoices that were already processed will still be detected as duplicates.\n\nContinue?"},
+    "new_excel_none": {"mk": "Сè уште нема Excel. Ќе се направи при првата обработка.",
+                       "en": "There is no Excel file yet. It is created on the first run."},
+    "new_excel_running": {"mk": "Почекај да заврши обработката.", "en": "Wait until processing has finished."},
+    "new_excel_locked": {"mk": "Excel-от е отворен во друга програма. Затвори го и пробај пак.",
+                         "en": "The Excel file is open in another program. Close it and try again."},
+    "new_excel_done": {"mk": "Стариот Excel е архивиран како {f}. Следната обработка почнува нов Excel.",
+                       "en": "Old Excel archived as {f}. The next run starts a new Excel file."},
+    "new_excel_done_open": {"mk": "Стариот Excel е зачуван како {f} во data\\archive.\n\nДа ја отворам папката?",
+                            "en": "The old Excel file was saved as {f} in data\\archive.\n\nOpen the folder?"},
     "test_invoices": {"mk": "Тест фактури", "en": "Test invoices"},
     "review_folder": {"mk": "За проверка", "en": "Needs review"},
     "done_folder": {"mk": "Обработени", "en": "Processed"},

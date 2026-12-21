@@ -15,6 +15,8 @@ def data_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "REVIEW_DIR", tmp_path / "needs_review")
     monkeypatch.setattr(config, "EXCEL_PATH", tmp_path / "invoices.xlsx")
     monkeypatch.setattr(config, "LOG_PATH", tmp_path / "log.txt")
+    monkeypatch.setattr(config, "SEEN_PATH", tmp_path / "seen.json")
+    monkeypatch.setattr(config, "ARCHIVE_DIR", tmp_path / "archive")
     set_language("en")
     config.ensure_dirs()
     for name in ("a.pdf", "b.pdf", "c.jpg", "d.pdf", "e.pdf", "notes.txt"):
@@ -82,3 +84,36 @@ def test_stop_event_ends_run_early(data_dir):
     result = processor.run({"provider": "gemini", "delay": 0}, log=lambda *a: None, stop=stop,
                            client=object(), extract_fn=fake_extract)
     assert result["stopped"] and result["ok"] == 0
+
+
+def test_new_excel_archives_and_keeps_duplicate_detection(data_dir):
+    from invoice_reader import excel
+
+    run()
+    dest = excel.archive_workbook(config.EXCEL_PATH, config.ARCHIVE_DIR, config.SEEN_PATH)
+    assert dest.parent == config.ARCHIVE_DIR and dest.exists()
+    assert not config.EXCEL_PATH.exists()
+
+    # the same invoice as "a" after the reset is still a duplicate
+    (config.INPUT_DIR / "c.jpg").write_bytes(b"fake")
+    result, _ = run()
+    assert result["review"] == 1
+    wb = load_workbook(config.EXCEL_PATH)
+    assert wb.worksheets[0].max_row == 1  # new Excel: header only, nothing valid
+    assert wb.worksheets[1].max_row == 2
+
+
+def test_archive_without_excel_does_nothing(data_dir):
+    from invoice_reader import excel
+
+    assert excel.archive_workbook(config.EXCEL_PATH, config.ARCHIVE_DIR, config.SEEN_PATH) is None
+
+
+def test_archive_names_do_not_collide(data_dir):
+    from invoice_reader import excel
+
+    names = set()
+    for _ in range(3):
+        excel.open_workbook(config.EXCEL_PATH).save(config.EXCEL_PATH)
+        names.add(excel.archive_workbook(config.EXCEL_PATH, config.ARCHIVE_DIR, config.SEEN_PATH).name)
+    assert len(names) == 3

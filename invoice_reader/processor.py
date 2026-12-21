@@ -44,7 +44,7 @@ def run(settings: dict, log=print, progress=None, stop: threading.Event = None,
     delay = float(settings.get("delay", 7)) if provider == "gemini" else 0
 
     wb = excel.open_workbook(config.EXCEL_PATH)
-    keys = excel.existing_keys(wb)
+    keys = excel.existing_keys(wb) | excel.load_seen(config.SEEN_PATH)
     emit(t("log_start", n=len(files), p=provider, m=model))
 
     for i, path in enumerate(files, start=1):
@@ -75,6 +75,7 @@ def run(settings: dict, log=print, progress=None, stop: threading.Event = None,
                 key = duplicate_key(data)
                 if key:
                     keys.add(key)
+                    excel.save_seen(config.SEEN_PATH, keys)
                 shutil.move(str(path), config.DONE_DIR / path.name)
                 emit(t("log_ok", f=path.name, s=data.get("supplier_name"),
                        t=data.get("total_amount")), "ok")

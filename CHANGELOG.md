@@ -3,6 +3,18 @@
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/):
 MAJOR.MINOR.PATCH, where MINOR adds features and PATCH only fixes bugs.
 
+## [1.2.0] - 2026-12-21
+
+### Added
+- Windows `.exe` build: `build_exe.bat` builds a single-file app with its own icon and a desktop shortcut
+- GitHub Actions release workflow: pushing a `v*` tag builds the `.exe` and attaches it to a GitHub release
+- `install.bat` for running from source (installs packages, creates a desktop shortcut)
+- **New Excel** button: moves the current Excel file to `data/archive` with a timestamp, so the next run starts an empty one
+- Duplicate keys are also kept in `data/seen.json`, so duplicates are still caught after a new Excel is started
+
+### Changed
+- As an `.exe`, `data/` and `config.json` are kept next to the `.exe`
+
 ## [1.1.0] - 2026-12-20
 
 ### Added

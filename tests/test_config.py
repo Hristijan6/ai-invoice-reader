@@ -59,3 +59,25 @@ def test_environment_variable_is_last_resort(cfg, monkeypatch):
     monkeypatch.setattr(config, "secure_store_available", lambda: False)
     monkeypatch.setenv("GEMINI_API_KEY", "from-env")
     assert config.api_key(config.load_settings(), "gemini") == "from-env"
+
+
+def test_base_dir_is_next_to_exe_when_frozen(monkeypatch, tmp_path):
+    import sys
+
+    from invoice_reader import config
+
+    exe = tmp_path / "AI Invoice Reader.exe"
+    exe.write_bytes(b"")
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(exe))
+    assert config._base_dir() == tmp_path.resolve()
+
+
+def test_base_dir_is_project_root_when_not_frozen(monkeypatch):
+    import sys
+    from pathlib import Path
+
+    from invoice_reader import config
+
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    assert config._base_dir() == Path(config.__file__).resolve().parent.parent

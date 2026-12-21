@@ -22,7 +22,8 @@ numbers add up, catches duplicates, and sorts everything into "valid" and "needs
 
 - **Any layout, any language:** PDF invoices and phone photos (JPG/PNG) in English, German, Macedonian and more, no templates or regex rules
 - **Validation:** net + VAT = total, valid date, required fields present
-- **Duplicate detection** across runs (supplier tax ID + invoice number)
+- **Duplicate detection** across runs (supplier tax ID + invoice number), even after starting a new Excel file
+- **New Excel:** one click archives the current Excel (`data/archive`, with date and time) and starts a fresh one
 - **Review workflow:** suspicious invoices go to a separate folder and Excel sheet, with the reason
 - **Resilient:** automatic retries on rate limits, overloaded API (503) or dropped connection; failed files stay queued
 - **Two providers:** Google Gemini (free tier for testing) or Claude
@@ -43,13 +44,22 @@ flowchart LR
 
 Extracted fields: supplier, tax ID, invoice number, date, currency, net amount, VAT, total.
 
-## Quick start (Windows)
+## Download (Windows)
+
+Download **AI-Invoice-Reader.exe** from [Releases](https://github.com/Hristijan6/ai-invoice-reader/releases) and run it.
+No Python needed. The `data/` folder and settings are created next to the `.exe`.
+
+To build the `.exe` yourself, double-click **`build_exe.bat`** (output: `dist\AI Invoice Reader.exe`).
+
+## Quick start from source (Windows)
 
 ```bat
 git clone https://github.com/Hristijan6/ai-invoice-reader.git
 cd ai-invoice-reader
 pip install -r requirements.txt
 ```
+
+Or double-click **`install.bat`**: it installs the packages and creates a desktop shortcut.
 
 1. Get a free API key at [aistudio.google.com](https://aistudio.google.com/apikey) ("Get API key", no credit card).
 2. Double-click **`app.pyw`**, open **Settings**, paste the key and click **Save key**.
@@ -92,6 +102,9 @@ All companies, tax IDs and amounts are made up.
 ```
 ai-invoice-reader/
 ├── app.pyw                  # double-click to start the desktop app
+├── build_exe.bat            # build the Windows .exe (PyInstaller)
+├── install.bat              # install packages + desktop shortcut
+├── assets/app.ico           # app icon
 ├── invoice_reader/
 │   ├── gui.py               # CustomTkinter interface
 │   ├── processor.py         # pipeline: extract → validate → Excel → sort files
@@ -126,7 +139,7 @@ test data. For real invoices, use a paid Gemini or Claude API key.
 - [ ] Pull invoices directly from Outlook / Microsoft 365 attachments (Microsoft Graph)
 - [ ] Watch-folder mode that processes new invoices automatically
 - [ ] Line-item extraction
-- [ ] Windows installer (.exe)
+- [x] Windows `.exe` (single file, built automatically on every release)
 
 ## На македонски
 
@@ -134,7 +147,7 @@ AI Invoice Reader ги чита PDF фактурите и фотографиит
 податоците (добавувач, ЕДБ, број, датум, износи), проверува дали збирот е точен и дали фактурата е
 дупликат, и ги запишува во Excel. Работи и со фактури на англиски, германски и други јазици.
 Интерфејсот е на македонски и англиски, а API клучот се чува безбедно во Windows Credential Manager.
-Стартување: двоен клик на `app.pyw`.
+Стартување: симни го `AI-Invoice-Reader.exe` од Releases, или двоен клик на `app.pyw`.
 
 ## Changelog
 

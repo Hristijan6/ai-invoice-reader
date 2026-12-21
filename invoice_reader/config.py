@@ -2,14 +2,29 @@
 
 import json
 import os
+import sys
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+
+def _base_dir() -> Path:
+    """Folder for data/ and config.json.
+
+    As a PyInstaller .exe, __file__ points into a temporary unpack folder that is
+    deleted on exit, so the data lives next to the .exe instead.
+    """
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent
+
+
+BASE_DIR = _base_dir()
 DATA_DIR = BASE_DIR / "data"
 INPUT_DIR = DATA_DIR / "input"
 DONE_DIR = DATA_DIR / "processed"
 REVIEW_DIR = DATA_DIR / "needs_review"
 EXCEL_PATH = DATA_DIR / "invoices.xlsx"
+ARCHIVE_DIR = DATA_DIR / "archive"  # old Excel files after "New Excel"
+SEEN_PATH = DATA_DIR / "seen.json"  # duplicate keys of every valid invoice, kept across resets
 LOG_PATH = DATA_DIR / "log.txt"
 CONFIG_PATH = BASE_DIR / "config.json"  # settings (git-ignored); API keys only if no secure store
 KEYRING_SERVICE = "ai-invoice-reader"

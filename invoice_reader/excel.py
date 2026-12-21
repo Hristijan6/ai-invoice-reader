@@ -1,6 +1,9 @@
 """Excel output: sheet 1 = valid invoices, sheet 2 = invoices that need review."""
 
+import json
+import shutil
 from datetime import datetime
+from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -55,3 +58,39 @@ def write_row(wb, data: dict, filename: str, reason: str = "") -> None:
     for col in (6, 7, 8):  # amounts
         ws.cell(ws.max_row, col).number_format = "#,##0.00"
     ws.auto_filter.ref = ws.dimensions
+
+
+# ---------------------------------------------------------------- duplicate memory
+# Keys of valid invoices are also kept in seen.json, so duplicate detection keeps
+# working after the Excel file is archived and a new one is started.
+
+def load_seen(path: Path) -> set:
+    try:
+        return {tuple(k) for k in json.loads(path.read_text(encoding="utf-8"))}
+    except (OSError, ValueError, TypeError):
+        return set()
+
+
+def save_seen(path: Path, keys: set) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(sorted(list(k) for k in keys), ensure_ascii=False), encoding="utf-8")
+
+
+def archive_workbook(path: Path, archive_dir: Path, seen_path: Path):
+    """Move the Excel file to archive_dir with a timestamp; the next run starts a new one.
+
+    Its duplicate keys are saved to seen_path first. Returns the archived path, or None
+    if there was no Excel file. Raises PermissionError if the file is open in Excel.
+    """
+    if not path.exists():
+        return None
+    save_seen(seen_path, load_seen(seen_path) | existing_keys(load_workbook(path)))
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y-%m-%d_%H%M")
+    dest = archive_dir / f"{path.stem}_{stamp}{path.suffix}"
+    n = 2
+    while dest.exists():
+        dest = archive_dir / f"{path.stem}_{stamp}_{n}{path.suffix}"
+        n += 1
+    shutil.move(str(path), dest)
+    return dest

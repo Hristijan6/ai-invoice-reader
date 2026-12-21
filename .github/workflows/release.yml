@@ -1,0 +1,36 @@
+name: release
+
+# Push a tag like v1.2.0 to build the Windows .exe and attach it to a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt pyinstaller
+      - name: Run tests
+        run: pytest -q
+      - name: Build .exe
+        run: >
+          pyinstaller --noconfirm --clean --onefile --windowed
+          --name "AI-Invoice-Reader"
+          --icon assets/app.ico
+          --collect-data customtkinter
+          --hidden-import keyring.backends.Windows
+          app.pyw
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/AI-Invoice-Reader.exe
+          generate_release_notes: true

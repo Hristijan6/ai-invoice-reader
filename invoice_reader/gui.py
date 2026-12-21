@@ -14,7 +14,7 @@ from tkinter import filedialog, messagebox
 import customtkinter as ctk
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-from . import __version__, config, processor
+from . import __version__, config, excel, processor
 from .i18n import LANGUAGES, set_language, t
 
 # ---------------------------------------------------------------- colours (light, dark)
@@ -396,6 +396,9 @@ class App(ctk.CTk):
             self.process_tile.set("■", t("stop"), t("stop_sub"), STOP, STOP_HOVER)
         Tile(actions, "📊", t("excel"), t("excel_sub"),
              lambda: open_path(config.EXCEL_PATH)).grid(row=0, column=2, sticky="ew", padx=(7, 0))
+        ctk.CTkButton(actions, text=t("new_excel"), command=self.new_excel, height=28, width=0,
+                      corner_radius=8, font=font(12), fg_color="transparent", hover_color=CARD_HOVER,
+                      text_color=MUTED).grid(row=1, column=2, sticky="e", pady=(6, 0))
 
         # progress (the counters open their folders)
         prog = card(page)
@@ -804,6 +807,28 @@ class App(ctk.CTk):
     def update_stats(self):
         for key, label in self.stat_labels.items():
             label.configure(text=str(self.stats[key]))
+
+    def new_excel(self):
+        """Archive the current Excel file so the next run starts a new, empty one."""
+        if self.running:
+            messagebox.showinfo("AI Invoice Reader", t("new_excel_running"))
+            return
+        if not config.EXCEL_PATH.exists():
+            messagebox.showinfo("AI Invoice Reader", t("new_excel_none"))
+            return
+        if not messagebox.askyesno("AI Invoice Reader", t("new_excel_confirm")):
+            return
+        try:
+            dest = excel.archive_workbook(config.EXCEL_PATH, config.ARCHIVE_DIR, config.SEEN_PATH)
+        except PermissionError:
+            messagebox.showwarning("AI Invoice Reader", t("new_excel_locked"))
+            return
+        except Exception as e:  # noqa: BLE001 - e.g. a damaged Excel file
+            messagebox.showerror(t("error"), str(e))
+            return
+        self.log(t("new_excel_done", f=dest.name), "ok")
+        if messagebox.askyesno("AI Invoice Reader", t("new_excel_done_open", f=dest.name)):
+            open_path(config.ARCHIVE_DIR)
 
     def log(self, line, kind="info", stamp=True):
         if stamp:

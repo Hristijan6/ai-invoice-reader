@@ -1,15 +1,17 @@
 name: release
 
-# Push a tag like v1.2.0 to build the Windows .exe and attach it to a GitHub release.
+# Push a tag like v1.3.0 to build the Windows .exe and installer and attach them to a GitHub release.
+# Run it by hand (Actions -> release -> Run workflow) for a test build without a release.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build-exe:
+  build-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +23,13 @@ jobs:
         run: pip install -r requirements-dev.txt pyinstaller
       - name: Run tests
         run: pytest -q
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart("v") }
+          else { $v = (python -c "import invoice_reader; print(invoice_reader.__version__)") }
+          "version=$v" >> $env:GITHUB_OUTPUT
       - name: Build .exe
         run: >
           pyinstaller --noconfirm --clean --onefile --windowed
@@ -29,8 +38,27 @@ jobs:
           --collect-data customtkinter
           --hidden-import keyring.backends.Windows
           app.pyw
+      - name: Build installer
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup -y --no-progress
+            $env:Path += ";${env:ProgramFiles(x86)}\Inno Setup 6"
+          }
+          iscc /DAppVersion=${{ steps.version.outputs.version }} "/DSourceExe=dist\AI-Invoice-Reader.exe" installer.iss
+      - name: Upload test build
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: |
+            dist/AI-Invoice-Reader.exe
+            dist/AI-Invoice-Reader-Setup-*.exe
       - name: Publish release
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/AI-Invoice-Reader.exe
+          files: |
+            dist/AI-Invoice-Reader-Setup-*.exe
+            dist/AI-Invoice-Reader.exe
           generate_release_notes: true

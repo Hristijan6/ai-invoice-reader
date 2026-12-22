@@ -6,14 +6,38 @@ import sys
 from pathlib import Path
 
 
+APP_NAME = "AI Invoice Reader"
+
+
+def _documents_dir() -> Path:
+    """The user's Documents folder (follows OneDrive / folder redirection on Windows)."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            buf = ctypes.create_unicode_buffer(wintypes.MAX_PATH)
+            if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf) == 0 and buf.value:  # CSIDL_PERSONAL
+                return Path(buf.value)
+        except Exception:  # noqa: BLE001 - fall back to the usual location
+            pass
+    return Path.home() / "Documents"
+
+
 def _base_dir() -> Path:
     """Folder for data/ and config.json.
 
-    As a PyInstaller .exe, __file__ points into a temporary unpack folder that is
-    deleted on exit, so the data lives next to the .exe instead.
+    - From source: the project folder.
+    - As an .exe: Documents\\AI Invoice Reader, because an installed program's own
+      folder is not meant for user data (and PyInstaller's unpack folder is deleted
+      on exit). Portable mode keeps the data next to the .exe: when a data folder or
+      a file named "portable" is already there (e.g. from version 1.2.0).
     """
     if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent
+        exe_dir = Path(sys.executable).resolve().parent
+        if (exe_dir / "data").is_dir() or (exe_dir / "portable").exists():
+            return exe_dir
+        return _documents_dir() / APP_NAME
     return Path(__file__).resolve().parent.parent
 
 

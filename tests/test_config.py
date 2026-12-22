@@ -61,16 +61,40 @@ def test_environment_variable_is_last_resort(cfg, monkeypatch):
     assert config.api_key(config.load_settings(), "gemini") == "from-env"
 
 
-def test_base_dir_is_next_to_exe_when_frozen(monkeypatch, tmp_path):
+def _freeze(monkeypatch, tmp_path):
     import sys
 
-    from invoice_reader import config
-
-    exe = tmp_path / "AI Invoice Reader.exe"
+    exe_dir = tmp_path / "app"
+    exe_dir.mkdir()
+    exe = exe_dir / "AI Invoice Reader.exe"
     exe.write_bytes(b"")
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(exe))
-    assert config._base_dir() == tmp_path.resolve()
+    return exe_dir
+
+
+def test_installed_exe_keeps_data_in_documents(monkeypatch, tmp_path):
+    from invoice_reader import config
+
+    _freeze(monkeypatch, tmp_path)
+    monkeypatch.setattr(config, "_documents_dir", lambda: tmp_path / "Documents")
+    assert config._base_dir() == tmp_path / "Documents" / "AI Invoice Reader"
+
+
+def test_portable_exe_with_existing_data_keeps_it_next_to_exe(monkeypatch, tmp_path):
+    from invoice_reader import config
+
+    exe_dir = _freeze(monkeypatch, tmp_path)
+    (exe_dir / "data").mkdir()
+    assert config._base_dir() == exe_dir.resolve()
+
+
+def test_portable_marker_keeps_data_next_to_exe(monkeypatch, tmp_path):
+    from invoice_reader import config
+
+    exe_dir = _freeze(monkeypatch, tmp_path)
+    (exe_dir / "portable").write_text("")
+    assert config._base_dir() == exe_dir.resolve()
 
 
 def test_base_dir_is_project_root_when_not_frozen(monkeypatch):

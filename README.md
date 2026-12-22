@@ -46,10 +46,19 @@ Extracted fields: supplier, tax ID, invoice number, date, currency, net amount, 
 
 ## Download (Windows)
 
-Download **AI-Invoice-Reader.exe** from [Releases](https://github.com/Hristijan6/ai-invoice-reader/releases) and run it.
-No Python needed. The `data/` folder and settings are created next to the `.exe`.
+From [Releases](https://github.com/Hristijan6/ai-invoice-reader/releases), no Python needed:
 
-To build the `.exe` yourself, double-click **`build_exe.bat`** (output: `dist\AI Invoice Reader.exe`).
+- **`AI-Invoice-Reader-Setup-<version>.exe`** (recommended): installer with Start menu and desktop shortcuts,
+  no administrator rights needed, uninstall from Windows Settings → Apps
+- **`AI-Invoice-Reader.exe`**: single file, nothing to install
+
+Invoices, Excel files and settings are kept in `Documents\AI Invoice Reader` (kept on uninstall).
+To keep everything next to the `.exe` instead (USB stick), put an empty file named `portable` beside it.
+
+Windows SmartScreen may warn because the app isn't code-signed: **More info → Run anyway**.
+
+To build it yourself, double-click **`build_exe.bat`** (output in `dist\`; the installer is built too if
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed).
 
 ## Quick start from source (Windows)
 
@@ -102,7 +111,8 @@ All companies, tax IDs and amounts are made up.
 ```
 ai-invoice-reader/
 ├── app.pyw                  # double-click to start the desktop app
-├── build_exe.bat            # build the Windows .exe (PyInstaller)
+├── build_exe.bat            # build the Windows .exe (PyInstaller) and installer
+├── installer.iss            # Inno Setup installer script
 ├── install.bat              # install packages + desktop shortcut
 ├── assets/app.ico           # app icon
 ├── invoice_reader/
@@ -139,7 +149,7 @@ test data. For real invoices, use a paid Gemini or Claude API key.
 - [ ] Pull invoices directly from Outlook / Microsoft 365 attachments (Microsoft Graph)
 - [ ] Watch-folder mode that processes new invoices automatically
 - [ ] Line-item extraction
-- [x] Windows `.exe` (single file, built automatically on every release)
+- [x] Windows `.exe` and installer, built automatically on every release
 
 ## На македонски
 
@@ -147,7 +157,7 @@ AI Invoice Reader ги чита PDF фактурите и фотографиит
 податоците (добавувач, ЕДБ, број, датум, износи), проверува дали збирот е точен и дали фактурата е
 дупликат, и ги запишува во Excel. Работи и со фактури на англиски, германски и други јазици.
 Интерфејсот е на македонски и англиски, а API клучот се чува безбедно во Windows Credential Manager.
-Стартување: симни го `AI-Invoice-Reader.exe` од Releases, или двоен клик на `app.pyw`.
+Стартување: симни го инсталерот `AI-Invoice-Reader-Setup` од Releases, или двоен клик на `app.pyw`.
 
 ## Changelog
 
